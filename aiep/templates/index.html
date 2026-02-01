@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watsons Object Detection</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+        body {
+            background: url('/static/background.jpg') no-repeat center center/cover;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
+            max-width: 700px;
+            width: 90%;
+        }
+        .logo img {
+            width: 180px;
+            margin-bottom: 10px;
+        }
+        h1 {
+            font-size: 24px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .video-container {
+            border: 4px rgba(23, 158, 216);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px auto;
+            display: block;
+            width: 100%;
+        }
+        .counter {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin: 15px 0;
+        }
+        .counter span {
+            color: #d32f2f;
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">
+            <img src="/static/1487926311.png" alt="Watsons EP Logo">
+        </div>
+        <h1>Live Object Detection</h1>
+        <div class="slider-container">
+            <label for="confidence-slider">
+                Confidence Threshold: <span id="confidence-value" class="slider-value">0.94</span>
+            </label>
+            <input type="range" id="confidence-slider" min="0.0" max="1.0" step="0.01" value="0.94" />
+        </div>
+        <div class="slider-container">
+            <label for="non-defect-slider">
+                Non-Defect Threshold: <span id="non-defect-value" class="slider-value">4</span>
+            </label>
+            <input type="range" id="non-defect-slider" min="0" max="4" step="1" value="4" />
+        </div>
+        <div class="video-container">
+            <img src="/video_feed" alt="Video Feed" style="width: 100%;" />
+        </div>
+        <div class="counter">
+            Current Defective Count: <span id="current-defective-count">0</span>
+        </div>
+        <p id="status">Live stream is active...</p>
+    </div>
+    <script>
+        const confidenceSlider = document.getElementById('confidence-slider');
+        const nonDefectSlider = document.getElementById('non-defect-slider');
+        const confidenceValue = document.getElementById('confidence-value');
+        const nonDefectValue = document.getElementById('non-defect-value');
+        const totalDefectiveCount = document.getElementById('total-defective-count');
+        const currentDefectiveCount = document.getElementById('current-defective-count');
+
+        confidenceSlider.addEventListener('input', () => {
+            confidenceValue.textContent = confidenceSlider.value;
+            updateThresholds();
+        });
+
+        nonDefectSlider.addEventListener('input', () => {
+            nonDefectValue.textContent = nonDefectSlider.value;
+            updateThresholds();
+        });
+
+        function updateThresholds() {
+            const thresholds = {
+                confidence: parseFloat(confidenceSlider.value),
+                non_defect: parseInt(nonDefectSlider.value, 10)
+            };
+            fetch('/update_thresholds', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(thresholds)
+            }).catch(err => console.error('Error updating thresholds:', err));
+        }
+
+        function updateDefectCounts() {
+            fetch('/get_defect_count')
+                .then(response => response.json())
+                .then(data => {
+
+                    currentDefectiveCount.textContent = data.current_defective_count;
+                })
+                .catch(err => console.error('Error fetching defect counts:', err));
+        }
+
+        setInterval(updateDefectCounts, 2000);
+    </script>
+</body>
+</html>
